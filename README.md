@@ -11,6 +11,10 @@
 
 ---
 
+<p align="center">
+  <img src="assets/desktop_preview.png" alt="Who is the Mole Desktop App Preview" width="880" />
+</p>
+
 ### *Ever wonder who quietly hit "unfollow" while you weren't looking?*
 
 We've all been there: your follower count drops by two, and you wonder: *who left?* 
@@ -25,15 +29,15 @@ Most "unfollower tracker" apps in mobile stores demand your raw Instagram login 
 
 Whether you are auditing your developer network on GitHub or reviewing your personal circle on Instagram, **the mole won't stay hidden for long.**
 
-> 🚧 **Note for Non-Programming Users:**  
-> A user-friendly **Graphical User Interface** is currently **under active development**. This upcoming frontend will allow non-technical users to analyze accounts and export PDF reports without needing to touch terminal commands. In the meantime, the quick-start guide below takes less than 2 minutes to run!
+> 🖥️ **Desktop App for Non-Programming Users (macOS & Windows):**  
+> Prefer not to use the terminal? Download the standalone **Who is the Mole?** The Desktop App from **[GitHub Releases](https://github.com/FabioS08/Who_is_the_mole/releases/latest)** —> see the [Desktop App](#-desktop-app-macos--windows) section below.
 
 
 ## ⛓️ Table of Contents
 
-1. [About The Project](#-about-the-project)
+1. [Desktop App (macOS & Windows)](#-desktop-app-macos--windows)
 2. [Repository Structure](#-repository-structure)
-3. [Getting Started (Virtual Environment)](#-getting-started-virtual-environment)
+3. [Getting Started (Virtual Environment)](#-getting-started)
 4. [Usage & CLI Reference](#-usage--cli-reference)
 5. [Historical Snapshot Ledger](#-historical-snapshot-ledger)
 6. [How to Export Instagram Data](#-how-to-export-instagram-data)
@@ -41,6 +45,35 @@ Whether you are auditing your developer network on GitHub or reviewing your pers
 8. [Dependencies & Requirements](#-dependencies--requirements)
 9. [License](#-license)
 
+
+## 🖥️ Desktop App (macOS & Windows)
+
+Non-technical users can run **Who is the Mole?** in a native desktop window with zero Python setup:
+
+1. Go to **[GitHub Releases](https://github.com/FabioS08/Who_is_the_mole/releases/latest)** and download the archive for your OS:
+
+   - **macOS (Apple Silicon — M1/M2/M3/M4):** `WhoIsTheMole-macOS-arm64.zip` → unzip and double-click **Who is the Mole.app**
+   - **macOS (Intel):** `WhoIsTheMole-macOS-x86_64.zip` → unzip and double-click **Who is the Mole.app**
+   - **Windows (64-bit):** `WhoIsTheMole-Windows-amd64.zip` → extract the folder and double-click **Who is the Mole.exe**
+
+2. Inside the app you can audit **GitHub** accounts, pick your **Instagram `.zip` export directly** (no need to unzip it), browse/search non-followers, and export styled **PDF** or **Excel** reports in one click.
+
+> 💡 **First-time Launch Note (Unsigned Open-Source App):**
+> - **macOS:** If Gatekeeper blocks the first launch, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+> - **Windows:** If SmartScreen appears, click **More info → Run anyway**.
+>
+> **Where are snapshots saved?** The standalone desktop app stores your local follower snapshots in your OS application-data folder (`~/Library/Application Support/WhoIsTheMole/snapshots` on macOS, `%APPDATA%\WhoIsTheMole\snapshots` on Windows). You can open it anytime using the **Snapshots** button in the top bar.
+
+### Running or Building the Desktop App from Source
+
+```bash
+# Run the desktop app directly from source (requires virtual environment + requirements.txt)
+python3 src/FE/app.py
+
+# Build a standalone bundle for your current OS (macOS .app or Windows .exe)
+pip install -r packaging/requirements-build.txt
+python3 packaging/build.py --archive
+```
 
 ## 🗼 Repository Structure
 
@@ -53,33 +86,54 @@ Who_is_the_mole/
 ├── LICENSE                                     # GNU General Public License v3.0
 ├── README.md                                   # Comprehensive project documentation
 ├── requirements.txt                            # Python dependencies
+├── assets/
+│   └── desktop_preview.png                     # Desktop app UI preview screenshot
+│
 ├── snapshots/                                  # Follower snapshots & checkpoint caches
 │   ├── .checkpoints/                           # Pagination recovery cache for GitHub API
 │   ├── platform_username_history.example.json  # Reference snapshot history structure
 │   └── instagram_local_export_history.json     # Saved local Instagram follower snapshot
 │
-└── src/                                        # Core application package
-    ├── BE/                                     # Backend logic & CLI engine (fully operational)
-    │   ├── __init__.py                         # Package marker
-    │   ├── main.py                             # Application entrypoint & CLI argument parser
-    │   └── core/                               # Core engine modules
-    │       ├── __init__.py
-    │       ├── snapshots_manager.py            # Historical snapshot diff engine & ledger
-    │       ├── utils.py                        # Path resolution & project root utilities
-    │       ├── exporters/                      # Report generation adapters
-    │       │   ├── __init__.py
-    │       │   ├── terminal.py                 # Rich table terminal renderer
-    │       │   ├── pdf.py                      # PDF generator
-    │       │   └── excel.py                    # Excel spreadsheet generator
-    │       │ 
-    │       └── platforms/                      # Social media checkers
-    │           ├── __init__.py
-    │           ├── social_media_checker.py     # SocialMediaChecker abstract base class
-    │           ├── github_api_checker.py       # GitHub REST API client with checkpoint recovery
-    │           └── instagram_export_checker.py # Offline Meta JSON export parser
-    │ 
-    └── FE/                                     # Frontend GUI (under active development for non-programmers)
-        └── __init__.py                         # Version definition
+├── src/                                        # Core application package
+│   ├── BE/                                     # Backend logic & CLI engine (fully operational)
+│   │   ├── __init__.py                         # Package marker
+│   │   ├── main.py                             # Application entrypoint & CLI argument parser
+│   │   └── core/                               # Core engine modules
+│   │       ├── __init__.py
+│   │       ├── snapshots_manager.py            # Historical snapshot diff engine & ledger
+│   │       ├── utils.py                        # Path resolution & project root utilities
+│   │       ├── exporters/                      # Report generation adapters
+│   │       │   ├── __init__.py
+│   │       │   ├── terminal.py                 # Rich table terminal renderer
+│   │       │   ├── pdf.py                      # PDF generator
+│   │       │   └── excel.py                    # Excel spreadsheet generator
+│   │       │ 
+│   │       └── platforms/                      # Social media checkers
+│   │           ├── __init__.py
+│   │           ├── social_media_checker.py     # SocialMediaChecker abstract base class
+│   │           ├── github_api_checker.py       # GitHub REST API client with checkpoint recovery
+│   │           └── instagram_export_checker.py # Offline Meta JSON export parser
+│   │ 
+│   └── FE/                                     # Native desktop GUI (pywebview + HTML/CSS/JS)
+│       ├── __init__.py                         # Version definition
+│       ├── app.py                              # Desktop window entrypoint
+│       ├── api.py                              # JS <-> Python bridge API
+│       ├── responses.py                        # Payloads sent to the frontend
+│       ├── export_helpers.py                   # Report export settings and writing
+│       └── web/                                # Offline HTML/CSS/JS dashboard assets
+│           ├── index.html
+│           ├── css/                            # Stylesheets, linked in this order
+│           │   ├── base.css                    # Theme tokens, reset, shared primitives
+│           │   ├── chrome.css                  # Topbar, popover, footer, toast
+│           │   ├── controls.css                # Inputs, buttons, drawers
+│           │   └── results.css                 # Progress, notes, metrics, table
+│           └── app.js
+│
+└── packaging/                                  # Standalone macOS & Windows bundle scripts
+    ├── build.py                                # Cross-platform PyInstaller build & ZIP archiver
+    ├── generate_icon.py                        # App icon generator (.png, .ico, .icns)
+    ├── requirements-build.txt                  # Build-only dependencies (PyInstaller, Pillow)
+    └── assets/                                 # Pre-generated desktop icons
 ```
 
 </details>
@@ -264,6 +318,7 @@ We're always looking to expand platform support! Feel free to **[open an issue](
   - [`rich`](https://rich.readthedocs.io/): Terminal formatting, spinners, boxes, and styled tables.
   - [`reportlab`](https://www.reportlab.com/): PDF vector engine for publication-quality reports.
   - [`openpyxl`](https://openpyxl.readthedocs.io/): Formatted Excel spreadsheet engine (.xlsx) with custom typography and hyperlinks.
+  - [`pywebview`](https://pywebview.flowrl.com/): Lightweight native OS desktop window host (WebKit on macOS, Edge WebView2 on Windows).
 
 
 ## 📄 License
