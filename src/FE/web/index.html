@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Who is the Mole?</title>
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/chrome.css" />
+  <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/results.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Quiet Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="9" cy="9" r="1.7" fill="var(--crimson)"/>
+          </svg>
+        </span>
+        <span class="brand-name">Who is the Mole</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="popover-anchor">
+          <button id="btn-snapshots" class="text-btn" type="button" aria-describedby="snapshots-popover">
+            Snapshots
+          </button>
+          <div id="snapshots-popover" class="hover-popover" role="tooltip">
+            <div class="popover-title">
+              <span class="dot dot-crimson" aria-hidden="true"></span>
+              <span>Local Snapshot Ledger</span>
+            </div>
+            <p class="popover-desc">
+              Every check saves a private JSON list of your current followers so future runs can compare changes and record the exact date someone unfollowed you.
+            </p>
+            <p class="popover-action">
+              <strong>Click to open</strong> the local <code>snapshots</code> folder on your computer to view, back up, or clear saved history files.
+            </p>
+          </div>
+        </div>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <button id="btn-theme" class="icon-btn" type="button" aria-label="Toggle theme" title="Switch appearance">
+          <svg id="icon-moon" class="hidden" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M14.7 10.9A6 6 0 017.1 3.3a6.2 6.2 0 107.6 7.6z"/>
+          </svg>
+          <svg id="icon-sun" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="9" cy="9" r="3"/>
+            <path d="M9 2.2v1.6M9 14.2v1.6M2.2 9h1.6M14.2 9h1.6M4.2 4.2l1.1 1.1M12.7 12.7l1.1 1.1M13.8 4.2l-1.1 1.1M5.3 12.7l-1.1 1.1" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content is-idle">
+      <!-- Focused Input Area -->
+      <section class="command-section">
+        <div class="command-header">
+          <div class="platform-switch" role="tablist" aria-label="Platform">
+            <button
+              id="tab-github"
+              class="switch-tab active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-github"
+              data-platform="github"
+            >
+              GitHub
+            </button>
+            <button
+              id="tab-instagram"
+              class="switch-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-instagram"
+              data-platform="instagram"
+            >
+              Instagram
+            </button>
+          </div>
+        </div>
+
+        <!-- GitHub Input -->
+        <div id="panel-github" class="platform-panel" role="tabpanel" aria-labelledby="tab-github">
+          <form id="form-github" class="audit-form" novalidate>
+            <div class="input-bar">
+              <span class="input-at" aria-hidden="true">@</span>
+              <input
+                id="gh-username"
+                type="text"
+                placeholder="Enter a GitHub username"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="btn-run-github" class="btn-solid" type="submit">
+                Check
+              </button>
+            </div>
+
+            <div id="gh-checkpoint-banner" class="inline-note note-warn hidden">
+              <span class="dot dot-amber" aria-hidden="true"></span>
+              <span id="gh-checkpoint-text"></span>
+            </div>
+
+            <div class="sub-controls">
+              <button id="btn-toggle-pat-drawer" class="disclosure-btn" type="button" aria-expanded="false" aria-controls="pat-drawer">
+                <span>Add personal access token</span>
+                <span class="disclosure-meta">optional &middot; 5,000 req/hr</span>
+              </button>
+            </div>
+
+            <div id="pat-drawer" class="drawer hidden">
+              <div class="drawer-row">
+                <input
+                  id="gh-token"
+                  type="password"
+                  placeholder="ghp_... or github_pat_... (memory only, never saved)"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button id="btn-toggle-token" class="btn-outline btn-sm" type="button">Show</button>
+              </div>
+              <p class="drawer-caption">
+                <strong>No token? No problem.</strong> Without a token, GitHub allows 60 requests/hour. If you hit the rate limit, <strong>your progress is not lost</strong> &mdash; everything fetched so far is saved automatically and resumes right where it stopped when you run the check again later.
+              </p>
+              <p class="drawer-caption">
+                Adding a free token raises the limit to 5,000 requests/hour (no scopes needed for public profiles).
+                <a href="#" class="link-inline external-link" data-url="https://github.com/settings/tokens">Generate token on GitHub &nearr;</a>
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <!-- Instagram Input -->
+        <div id="panel-instagram" class="platform-panel hidden" role="tabpanel" aria-labelledby="tab-instagram">
+          <form id="form-instagram" class="audit-form" novalidate>
+            <div class="ig-bar">
+              <div class="ig-source">
+                <button id="btn-pick-zip" class="btn-outline" type="button">
+                  Choose .zip archive
+                </button>
+                <button id="btn-pick-folder" class="btn-outline" type="button">
+                  Choose folder
+                </button>
+                <div id="ig-selected-bar" class="selected-chip hidden">
+                  <span id="ig-selected-name" class="selected-chip-name"></span>
+                  <button id="btn-clear-ig" class="chip-clear" type="button" aria-label="Clear selection">&times;</button>
+                </div>
+              </div>
+
+              <button id="btn-run-instagram" class="btn-solid" type="submit" disabled>
+                Check
+              </button>
+            </div>
+
+            <div class="sub-controls">
+              <button id="btn-toggle-ig-guide" class="disclosure-btn" type="button" aria-expanded="false" aria-controls="ig-guide-drawer">
+                <span>How to export from Instagram</span>
+              </button>
+              <span class="dot-sep" aria-hidden="true">&middot;</span>
+              <button id="btn-toggle-ig-label" class="disclosure-btn" type="button" aria-expanded="false" aria-controls="ig-label-drawer">
+                <span>Account label</span>
+                <span id="ig-label-preview" class="disclosure-meta">default</span>
+              </button>
+            </div>
+
+            <div id="ig-guide-drawer" class="drawer hidden">
+              <ol class="minimal-steps">
+                <li>Open Instagram &rarr; <strong>Settings &rarr; Accounts Center</strong> (<a href="#" class="link-inline external-link" data-url="https://accountscenter.instagram.com">accountscenter.instagram.com &nearr;</a>).</li>
+                <li>Go to <strong>Your information and permissions &rarr; Download your information</strong>.</li>
+                <li>Select <strong>Some of your information</strong> &rarr; <strong>Followers and following</strong>.</li>
+                <li>Set <strong>Format</strong> to <strong>JSON</strong> (not HTML), then select the downloaded <code>.zip</code> file above.</li>
+              </ol>
+            </div>
+
+            <div id="ig-label-drawer" class="drawer hidden">
+              <div class="drawer-heading">What is Account label?</div>
+              <p class="drawer-caption">
+                Meta data exports don&rsquo;t identify which Instagram profile they came from. This label gives your local snapshot file a unique name (for example, <code>instagram_personal_history.json</code>) so the app can track unfollow dates accurately over time.
+              </p>
+              <p class="drawer-caption">
+                <strong>When to set it:</strong> Only needed if you audit more than one Instagram account (e.g. personal vs. work) so their histories stay separate. Leave it blank if you only check one account.
+              </p>
+              <input
+                id="ig-account-label"
+                type="text"
+                placeholder="e.g. personal, work (leave blank for default)"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+          </form>
+        </div>
+
+        <!-- Subtle Progress Line -->
+        <div id="progress-box" class="progress-wrap hidden" role="status" aria-live="polite">
+          <div class="progress-line">
+            <div class="progress-indicator"></div>
+          </div>
+          <span id="progress-message" class="progress-text">Analyzing...</span>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-banner" class="inline-note note-error hidden" role="alert">
+          <span class="dot dot-red" aria-hidden="true"></span>
+          <div class="note-body">
+            <strong id="error-title">Could not complete check</strong>
+            <span id="error-text"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Ledger -->
+      <section id="results-section" class="results-section hidden">
+        <div class="results-top">
+          <div class="results-heading">
+            <h1 id="results-title">Report</h1>
+            <span id="results-subtitle" class="results-meta"></span>
+          </div>
+
+          <div class="export-group">
+            <button id="btn-copy-usernames" class="btn-outline btn-sm" type="button">Copy list</button>
+            <button id="btn-export-pdf" class="btn-outline btn-sm" type="button">Export PDF</button>
+            <button id="btn-export-excel" class="btn-outline btn-sm" type="button">Export Excel</button>
+          </div>
+        </div>
+
+        <div id="first-snapshot-banner" class="inline-note note-muted hidden">
+          <span class="dot dot-neutral" aria-hidden="true"></span>
+          <span>Baseline snapshot saved. Subsequent checks will stamp exact unfollow dates automatically.</span>
+        </div>
+
+        <!-- Unified Minimal Metrics Strip -->
+        <div class="metrics-strip">
+          <div class="metric-cell">
+            <span class="metric-label">Following</span>
+            <span id="kpi-following" class="metric-value">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Followers</span>
+            <span id="kpi-followers" class="metric-value">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label"><span class="dot dot-red" aria-hidden="true"></span>Non-followers</span>
+            <span id="kpi-non-followers" class="metric-value is-accent-red">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label"><span class="dot dot-amber" aria-hidden="true"></span>New unfollowers</span>
+            <span id="kpi-new-unfollowers" class="metric-value is-accent-amber">0</span>
+          </div>
+        </div>
+
+        <!-- Ledger Controls & Table -->
+        <div class="ledger-wrap">
+          <div class="ledger-toolbar">
+            <div class="search-field">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5"/>
+                <path d="M10.5 10.5L13.5 13.5" stroke-linecap="round"/>
+              </svg>
+              <input id="search-input" type="search" placeholder="Filter by username" autocomplete="off" />
+            </div>
+
+            <div class="filter-tabs" role="group" aria-label="Filter accounts">
+              <button class="filter-tab active" type="button" data-filter="all">All</button>
+              <button class="filter-tab" type="button" data-filter="new">New</button>
+              <button class="filter-tab" type="button" data-filter="dated">Dated</button>
+            </div>
+
+            <div class="toolbar-right">
+              <select id="sort-select" aria-label="Sort results">
+                <option value="index">Default order</option>
+                <option value="username">Username A&ndash;Z</option>
+                <option value="date">Unfollow date</option>
+              </select>
+              <span id="table-count" class="count-label">0</span>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th class="col-index">#</th>
+                  <th class="col-username">Username</th>
+                  <th class="col-url">Profile</th>
+                  <th class="col-date">Unfollowed</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="table-empty-state" class="empty-state hidden">
+            <p id="empty-state-title" class="empty-title">No non-followers found</p>
+            <p id="empty-state-desc" class="empty-desc">Everyone you follow is following you back.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="footer">
+      <span>100% Offline &middot; No Credentials</span>
+      <span id="app-version">v1.0.0</span>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
