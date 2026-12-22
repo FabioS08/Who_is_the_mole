@@ -218,3 +218,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated reports (PDF / Excel exports)
+*.pdf
+*.xlsx
+*.xls
+
+# Local follower snapshots (contain usernames)
+snapshots/*.json
+!snapshots/platform_username_history.example.json
+
+# macOS metadata
+.DS_Store
