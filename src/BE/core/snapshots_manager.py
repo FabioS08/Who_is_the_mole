@@ -38,6 +38,8 @@ class SnapshotManager:
         self.snapshots_dir.mkdir(parents = True, exist_ok = True)
         self.history_file = self.snapshots_dir / f"{platform_name}_{account_id}_history.json"
         self.new_unfollowers_count = 0
+        self.new_unfollowers: set = set()
+        self.is_first_snapshot = False
     
 
     def load_history(self) -> Dict[str, Any]:
@@ -148,6 +150,8 @@ class SnapshotManager:
         '''
         It compares the current followers against the previous snapshot, updates unfollow
         dates, enhances the non-followers list with date metadata and saves the new snapshot.
+        It also sets 'is_first_snapshot', 'new_unfollowers' (lowercase usernames) and
+        'new_unfollowers_count' to describe what changed in this run.
 
         Parameters
         ----------
@@ -169,7 +173,10 @@ class SnapshotManager:
         unfollow_dates = history.get("unfollow_dates", {})
         current_followers_set = {f['username'] for f in current_followers}
 
-        if not previous_followers:
+        self.is_first_snapshot = not previous_followers
+        self.new_unfollowers = set()
+
+        if self.is_first_snapshot:
             self.new_unfollowers_count = 0
             console.print("[dim]First snapshot recorded for this account. Future checks will track unfollow dates.[/dim]")
 
@@ -177,6 +184,7 @@ class SnapshotManager:
 
             current_lower = {u.lower() for u in current_followers_set}
             new_unfollowers = [u for u in previous_followers if u.lower() not in current_lower and u not in unfollow_dates]
+            self.new_unfollowers = {u.lower() for u in new_unfollowers}
             self.new_unfollowers_count = len(new_unfollowers)
 
             if new_unfollowers:
