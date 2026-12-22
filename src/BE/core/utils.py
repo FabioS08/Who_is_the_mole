@@ -1,6 +1,25 @@
 from typing import Optional, Dict, Any
 from datetime import datetime
 from pathlib import Path
+import sys
+import os
+
+
+APP_NAME = "WhoIsTheMole"
+
+
+def is_frozen() -> bool:
+
+    '''
+    It checks whether the application is running as a frozen PyInstaller bundle.
+
+    Outputs
+    -------
+     frozen:bool
+      True if running inside a bundled executable, False when running from source
+    '''
+
+    return bool(getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"))
 
 
 def get_project_root() -> Path:
@@ -21,15 +40,106 @@ def get_project_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
+def get_bundle_dir() -> Path:
+
+    '''
+    It returns the directory containing bundled read-only application assets.
+    In frozen mode this points to PyInstaller's temporary bundle directory;
+    when running from source it points to the project root.
+
+    Outputs
+    -------
+     bundle_dir:Path
+      The root path for read-only bundled resources
+    '''
+
+    if is_frozen():
+        return Path(getattr(sys, "_MEIPASS"))
+
+    return get_project_root()
+
+
+def _get_env_path(variable: str, default: Path) -> Path:
+
+    '''
+    It reads a directory from an environment variable, using the default if it is unset or empty.
+
+    Parameters
+    ----------
+     variable:str
+      The name of the environment variable
+
+     default:Path
+      The path to use when the variable has no value
+
+    Outputs
+    -------
+     path:Path
+      The resolved directory
+    '''
+
+    value = os.environ.get(variable)
+    path = Path(value) if value else default
+
+    return path
+
+
+def _get_user_data_base() -> Path:
+
+    '''
+    It returns the folder where the current operating system keeps application data.
+
+    Outputs
+    -------
+     base:Path
+      The parent directory of the application data folder
+    '''
+
+    if sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+
+    elif sys.platform == "win32":
+        base = _get_env_path("APPDATA", Path.home() / "AppData" / "Roaming")
+
+    else:
+        base = _get_env_path("XDG_DATA_HOME", Path.home() / ".local" / "share")
+
+    return base
+
+
+def get_data_dir() -> Path:
+
+    '''
+    It returns the writable base directory for persistent user data such as
+    follower snapshots and pagination checkpoints.
+    In frozen mode this resolves to the OS user application-data folder;
+    when running from source it resolves to the project root.
+
+    Outputs
+    -------
+     data_dir:Path
+      The writable base directory for persistent application data
+    '''
+
+    if not is_frozen():
+        return get_project_root()
+
+    data_dir = _get_user_data_base() / APP_NAME
+
+    return data_dir
+
+
 def resolve_project_path(path: str | Path) -> Path:
 
     '''
-    It resolves a path relative to the project root if it is not already an absolute path.
+    It resolves a path relative to the writable application data directory
+    (which equals the project root when running from source) if it is not
+    already an absolute path.
 
     Parameters
     ----------
      path:str|Path
-      The path to resolve (absolute or relative to project root)
+      The path to resolve (absolute or relative)
 
     Outputs
     -------
@@ -40,7 +150,7 @@ def resolve_project_path(path: str | Path) -> Path:
     target = Path(path)
 
     if not target.is_absolute():
-        return get_project_root() / target
+        return get_data_dir() / target
     
     return target
 

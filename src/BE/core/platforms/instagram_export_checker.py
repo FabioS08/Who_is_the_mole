@@ -1,9 +1,11 @@
 from .social_media_checker import SocialMediaChecker
-from typing import List, Dict, Any, Union, Optional
+from typing import List, Dict, Any, Union, Optional, Iterable
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 from rich.console import Console
 from datetime import datetime
-from pathlib import Path
+import fnmatch
+import zipfile
 import json
 
 
@@ -19,7 +21,7 @@ class InstagramExportChecker(SocialMediaChecker):
     Parameters
     ----------
      export_path:str | Path
-      The file system path to the extracted Instagram data export folder
+      The file system path to the extracted Instagram data export folder or .zip archive
     '''
 
     def __init__(self, export_path: Union[str, Path]):
@@ -27,6 +29,173 @@ class InstagramExportChecker(SocialMediaChecker):
         self.export_path = Path(export_path)
         self._followers_cache = None
         self._following_cache = None
+
+
+    def _is_zip_archive(self) -> bool:
+
+        '''
+        It checks whether the provided export path is a ZIP archive file.
+
+        Outputs
+        -------
+         is_zip:bool
+          True if the export path points to an existing .zip file
+        '''
+
+        return self.export_path.is_file() and self.export_path.suffix.lower() == '.zip'
+
+
+    @staticmethod
+    def _list_zip_members(zf: zipfile.ZipFile) -> List[str]:
+
+        '''
+        It lists the files of a ZIP archive, leaving out directories and macOS metadata.
+
+        Parameters
+        ----------
+         zf:zipfile.ZipFile
+          The open ZIP archive
+
+        Outputs
+        -------
+         members:List[str]
+          The sorted names of the relevant files
+        '''
+
+        return [
+                    name for name in sorted(zf.namelist())
+                    if not name.endswith('/')
+                    and '__MACOSX' not in PurePosixPath(name).parts
+                    and not PurePosixPath(name).name.startswith('._')
+                ]
+
+
+    @staticmethod
+    def _match_zip_members(members: List[str], pattern: str, fallback_file: str) -> List[str]:
+
+        '''
+        It selects the archive files matching a glob pattern or the fallback file if none match.
+
+        Parameters
+        ----------
+         members:List[str]
+          The names of the files in the archive
+
+         pattern:str
+          The glob pattern to match chunked files (e.g. 'followers*.json')
+
+         fallback_file:str
+          The fallback file name if no pattern matches are found
+
+        Outputs
+        -------
+         matching:List[str]
+          The names of the selected files
+        '''
+
+        matching = [
+                        name for name in members
+                        if fnmatch.fnmatch(PurePosixPath(name).name.lower(), pattern.lower())
+                    ]
+
+        if matching:
+            return matching
+
+        return [name for name in members if PurePosixPath(name).name.lower() == fallback_file.lower()]
+
+
+    def _parse_zip_member(self, zf: zipfile.ZipFile, member: str) -> List[Dict[str, Any]]:
+
+        '''
+        It reads a JSON file from the archive and parses its user records.
+
+        Parameters
+        ----------
+         zf:zipfile.ZipFile
+          The open ZIP archive
+
+         member:str
+          The name of the file inside the archive
+
+        Outputs
+        -------
+         results:List[Dict[str, Any]]
+          The list of user dictionaries parsed from the file, empty if it cannot be read
+        '''
+
+        try:
+
+            data = json.loads(zf.read(member).decode('utf-8'))
+
+            return self._parse_users(data)
+
+        except Exception as e:
+            console.print(f"[bold yellow]⚠️  Warning:[/] Error reading [cyan]{member}[/cyan] from archive: {e}")
+            return []
+
+
+    @staticmethod
+    def _merge_unique_users(batches: Iterable[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+
+        '''
+        It merges several batches of user records, keeping the first occurrence of each username.
+
+        Parameters
+        ----------
+         batches:Iterable[List[Dict[str, Any]]]
+          The lists of user records to merge, one for each parsed file
+
+        Outputs
+        -------
+         results:List[Dict[str, Any]]
+          The merged list of user records, deduplicated ignoring the case of the username
+        '''
+
+        results = []
+        seen = set()
+
+        for batch in batches:
+            for user in batch:
+
+                u_lower = user['username'].lower()
+
+                if u_lower not in seen:
+                    seen.add(u_lower)
+                    results.append(user)
+
+        return results
+
+
+    def _parse_zip_pattern(self, pattern: str, fallback_file: str) -> List[Dict[str, Any]]:
+
+        '''
+        It reads and parses matching JSON files directly from a Meta Instagram .zip archive.
+
+        Parameters
+        ----------
+         pattern:str
+          The glob pattern to match chunked files (e.g. 'followers*.json')
+
+         fallback_file:str
+          The fallback file name if no pattern matches are found
+
+        Outputs
+        -------
+         results:List[Dict[str, Any]]
+          The aggregated and deduplicated list of parsed user records
+        '''
+
+        try:
+
+            with zipfile.ZipFile(self.export_path, 'r') as zf:
+
+                members = self._list_zip_members(zf)
+                matching = self._match_zip_members(members, pattern, fallback_file)
+
+                return self._merge_unique_users(self._parse_zip_member(zf, member) for member in matching)
+
+        except zipfile.BadZipFile:
+            raise RuntimeError(f"The selected file '{self.export_path.name}' is not a valid ZIP archive.")
 
 
     def _locate_file(self, filename: str) -> Optional[Path]:
@@ -321,6 +490,7 @@ class InstagramExportChecker(SocialMediaChecker):
 
         '''
         It searches and parses all files matching a glob pattern or falls back to a single file.
+        Supports both extracted directories and .zip archives.
 
         Parameters
         ----------
@@ -336,22 +506,18 @@ class InstagramExportChecker(SocialMediaChecker):
           The aggregated and deduplicated list of parsed user records
         '''
 
+        if self._is_zip_archive():
+            return self._parse_zip_pattern(pattern, fallback_file)
+
         matching = sorted(self.export_path.rglob(pattern)) if self.export_path.is_dir() else []
         if not matching:
             return self._parse_file(fallback_file)
 
-        results = []
-        seen = set()
-
-        for filepath in matching:
-            for user in self._parse_file_path(filepath):
-        
-                u_lower = user['username'].lower()
-        
-                if u_lower not in seen:
-        
-                    seen.add(u_lower)
-                    results.append(user)
+        batches = (
+                        self._parse_file_path(filepath) for filepath in matching
+                        if not filepath.name.startswith('._') and '__MACOSX' not in filepath.parts
+                    )
+        results = self._merge_unique_users(batches)
 
         return results
 
